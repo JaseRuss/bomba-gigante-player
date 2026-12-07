@@ -1,0 +1,81 @@
+# Builds the Android APK. On main (or when run by hand) it also publishes it as a GitHub release,
+# which the app's updater picks up. Pull requests are built but not released.
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths: ["public/**", "android/**", ".github/workflows/build-apk.yml"]
+  pull_request:
+    paths: ["public/**", "android/**", ".github/workflows/build-apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Two runs at once would pick the same build number.
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE: ${{ github.event_name != 'pull_request' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Android SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      # The next build number follows the highest BombaGigante-build<N>.apk already released,
+      # so it keeps counting up from the local builds and Android treats each one as an update.
+      - name: Pick build number
+        run: |
+          last=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '[.[].assets[].name | capture("build(?<n>[0-9]+)") | .n | tonumber] | max // 0')
+          echo "BUILD=$((last + 1))" >> "$GITHUB_ENV"
+          echo "Last released build: $last, building $((last + 1))"
+
+      # Android only installs an update signed with the same key as the installed app. Local builds use the
+      # debug keystore on the PC, so CI must use that same file (stored base64 in the DEBUG_KEYSTORE_B64 secret).
+      - name: Restore debug keystore
+        env:
+          KEYSTORE: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            mkdir -p ~/.android && echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
+          elif [ "$RELEASE" = "true" ]; then
+            echo "::error::DEBUG_KEYSTORE_B64 secret is missing. A release signed with a new key won't install over the existing app."
+            exit 1
+          else
+            echo "::warning::No DEBUG_KEYSTORE_B64 secret; building with a throwaway key (fine for a PR check)."
+          fi
+
+      - name: Build
+        working-directory: android
+        run: gradle assembleDebug -PbuildNumber=$BUILD --no-daemon --console=plain
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "BombaGigante-build$BUILD.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BombaGigante-build${{ env.BUILD }}
+          path: BombaGigante-build${{ env.BUILD }}.apk
+
+      - name: Publish release
+        if: env.RELEASE == 'true'
+        run: |
+          gh release create "v1.0.$BUILD" "BombaGigante-build$BUILD.apk" \
+            --title "v1.0.$BUILD" --generate-notes --target "$GITHUB_SHA"

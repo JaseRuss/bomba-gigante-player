@@ -43,6 +43,23 @@ placed under `android-tools/` (`jdk/`, `gradle-8.7/`, `sdk/`). Each build gets a
 under the logo in the app. To also copy the APK somewhere (for example a synced folder), put that folder's path in
 a file named `apk-output-dir.txt`.
 
+### Builds on GitHub
+
+`.github/workflows/build-apk.yml` builds the APK on every push to `main` that touches `public/` or `android/`
+(or when run by hand from the Actions tab) and publishes it as a release, which the in-app updater picks up.
+Pull requests are built but not released. The build number continues from the highest one already released.
+
+Android only accepts an update signed with the same key as the installed app, so the workflow needs your PC's
+debug keystore in a repository secret named `DEBUG_KEYSTORE_B64`. From PowerShell, with the GitHub CLI:
+
+```
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\debug.keystore")) | gh secret set DEBUG_KEYSTORE_B64 -R JaseRuss/bomba-gigante-player
+```
+
+Releases fail without it rather than publish an APK that won't install over the existing app.
+
+### Local releases
+
 `build-apk.ps1 -Release` also publishes the APK as a GitHub release tagged `v1.0.<build>` (needs `gh` signed in).
 The in-app updater takes the build number from the APK's file name, so releases must carry the
 `BombaGigante-build<N>.apk` file the script produces.
