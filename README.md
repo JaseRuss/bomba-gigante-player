@@ -13,8 +13,9 @@ Not affiliated with Giant Bomb. You supply your own API key at runtime; it is st
 - Playlists built from title rules, plus **suggested playlists**: numbered series are detected automatically
   (including renamed series) and auto-update as new episodes appear.
 - Infinite scroll on the home page, search results and show listings.
-- In the Android app, an update check against this repo's GitHub releases: a banner appears when a newer build
-  is out, and the APK downloads through the phone's browser. Also under Settings → App updates.
+- In the Android app, a once-a-day update check against this repo's GitHub releases: a banner appears when a
+  newer build is out (Later hides it until next launch, Ignore skips that build), and the APK downloads through
+  the phone's browser. Settings → App updates checks on demand.
 - A cached index of the whole library, downloaded once and then refreshed with small delta updates.
 - Settings: include/exclude audio-only content (hidden by default), choose which shows appear in the picker,
   and which shows' videos appear on the home page.
