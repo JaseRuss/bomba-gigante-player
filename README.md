@@ -12,6 +12,9 @@ Not affiliated with Giant Bomb. You supply your own API key at runtime; it is st
 - Remembers where you stopped in each video, with a button to jump back to your furthest point.
 - Playlists built from title rules, plus **suggested playlists**: numbered series are detected automatically
   (including renamed series) and auto-update as new episodes appear.
+- Infinite scroll on the home page, search results and show listings.
+- In the Android app, an update check against this repo's GitHub releases: a banner appears when a newer build
+  is out, and the APK downloads through the phone's browser. Also under Settings → App updates.
 - A cached index of the whole library, downloaded once and then refreshed with small delta updates.
 - Settings: include/exclude audio-only content (hidden by default), choose which shows appear in the picker,
   and which shows' videos appear on the home page.
@@ -39,6 +42,10 @@ placed under `android-tools/` (`jdk/`, `gradle-8.7/`, `sdk/`). Each build gets a
 under the logo in the app. To also copy the APK somewhere (for example a synced folder), put that folder's path in
 a file named `apk-output-dir.txt`.
 
+`build-apk.ps1 -Release` also publishes the APK as a GitHub release tagged `v1.0.<build>` (needs `gh` signed in).
+The in-app updater takes the build number from the APK's file name, so releases must carry the
+`BombaGigante-build<N>.apk` file the script produces.
+
 ## Layout
 
 | Path | What it is |
@@ -46,5 +53,6 @@ a file named `apk-output-dir.txt`.
 | `public/app.js` | Browsing, playback, playlists, progress, settings plumbing |
 | `public/library.js` | Library index and delta sync, suggestions screen, settings, show picker |
 | `public/series.js` | Series detection from titles |
+| `public/updater.js` | Android update check against GitHub releases |
 | `server.py` | Local server and API proxy for the browser version |
 | `android/` | Android wrapper (WebView, API bridge) |

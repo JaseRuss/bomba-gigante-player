@@ -210,16 +210,29 @@ async function loadShows() {
   try { for (const s of JSON.parse(localStorage.getItem("gb_shows") || "[]")) showsById.set(s.id, s); } catch {}
 }
 
+// loadGen goes up on every reload, so a page still arriving for an old search or show is thrown away.
+let loadGen = 0;
+let loading = false;
+
 async function reload() {
   page = 1;
+  loadGen++;
+  loading = false;
+  hasNext = false;
   $("grid").innerHTML = "";
   await loadMore();
 }
 
 async function loadMore() {
   if (activePl) return loadPlaylist();
-  setStatus("Loading…");
-  $("more").hidden = true;
+  if (loading) return;
+  loading = true;
+  const gen = loadGen;
+  const first = page === 1;
+  if (first) setStatus("Loading…");
+  $("more").hidden = first;
+  $("more").disabled = true;
+  $("more").textContent = "Loading…";
   try {
     const params = { limit: PAGE, page, sort: "-publishDate", depth: 1 };
     if (showId) params["where[show][equals]"] = showId;
@@ -237,6 +250,7 @@ async function loadMore() {
     // Filtering happens here, so keep fetching pages until there's a decent number of cards to show.
     for (let tries = 0; tries < 8; tries++) {
       const d = await api("videos", { ...params, page });
+      if (gen !== loadGen) return;
       for (const v of d.docs || []) {
         // The server-side filter drops podcast-only shows; this also drops stray audio-only (.mp3) episodes.
         if (!settings.includeAudio && isAudio(v)) continue;
@@ -250,10 +264,36 @@ async function loadMore() {
       if (added >= 12 || !hasNext) break;
     }
     setStatus($("grid").children.length ? "" : "No videos found.");
-    $("more").hidden = !hasNext;
   } catch (e) {
+    if (gen !== loadGen) return;
     setStatus("Error: " + e.message);
+  } finally {
+    if (gen === loadGen) {
+      loading = false;
+      $("more").disabled = false;
+      $("more").textContent = "Load more";
+      $("more").hidden = !hasNext;
+    }
   }
+  // A short page may not fill the screen, so the sentinel never scrolls into view: keep going.
+  if (gen === loadGen) requestAnimationFrame(fillScreen);
+}
+
+// ---------- Infinite scroll ----------
+// The "Load more" button doubles as the sentinel: when it comes within ~a screen of view, load the next page.
+// It stays clickable as a fallback (and after an error, where auto-loading would just retry in a loop).
+function nearBottom() {
+  const b = $("more");
+  return !b.hidden && b.getBoundingClientRect().top < innerHeight + 800;
+}
+function fillScreen() {
+  if (!activePl && hasNext && !loading && nearBottom() && !$("status").textContent.startsWith("Error")) loadMore();
+}
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) fillScreen(); },
+    { rootMargin: "0px 0px 800px 0px" }).observe($("more"));
+} else {
+  addEventListener("scroll", fillScreen, { passive: true });
 }
 
 // Without a key, a video with no public source (no YouTube link, no free stream) can't be played.
@@ -641,6 +681,9 @@ function refreshPlaylistUi() {
 
 async function loadPlaylist() {
   const pl = playlists.find((p) => p.id === activePl);
+  loadGen++;
+  loading = false;
+  hasNext = false;
   $("more").hidden = true;
   if (!pl) return;
   setStatus("Loading playlist…");
