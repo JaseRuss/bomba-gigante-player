@@ -1,5 +1,8 @@
 # Builds the Android app and copies the APK to the project root and the MEGA folder.
 # Each run bumps the build number, which is shown in the app header so you can tell which build is installed.
+# -Release also publishes the APK as a GitHub release (needs the GitHub CLI, gh, signed in). The app's updater
+# reads the build number from the APK name, so keep the BombaGigante-build<N>.apk naming.
+param([switch]$Release)
 $root = $PSScriptRoot
 $tools = Join-Path $root 'android-tools'
 $env:JAVA_HOME = Join-Path $tools 'jdk'
@@ -31,4 +34,12 @@ foreach ($dir in $outputs) {
     } else {
         Write-Warning "Skipped missing folder: $dir"
     }
+}
+
+if ($Release) {
+    $tag = "v1.0.$build"
+    $asset = Join-Path $root "BombaGigante-build$build.apk"
+    gh release create $tag $asset --title $tag --generate-notes
+    if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+    Write-Host "Published release $tag"
 }

@@ -57,6 +57,13 @@
       <button id="banner-key" type="button" class="primary">Add API key</button>
     </div>
 
+    <div id="upd-banner" hidden>
+      <span id="upd-text"></span>
+      <button id="upd-banner-ignore" type="button">Ignore this version</button>
+      <button id="upd-banner-later" type="button">Later</button>
+      <button id="upd-banner-get" type="button" class="primary">Download</button>
+    </div>
+
     <p id="status" class="muted"></p>
     <section id="grid"></section>
     <button id="more" type="button" hidden>Load more</button>
@@ -146,6 +153,14 @@
         <button type="button" id="lib-update">Check for new videos</button>
         <button type="button" id="lib-rebuild">Rebuild</button>
       </div>
+      <div id="upd-section" hidden>
+        <h3>App updates</h3>
+        <p id="upd-status" class="muted">Not checked yet.</p>
+        <div class="actions">
+          <button type="button" id="upd-check">Check for updates</button>
+          <button type="button" id="upd-get" class="primary" hidden>Download</button>
+        </div>
+      </div>
       <h3>API key</h3>
       <button type="button" id="set-key">Change API key</button>
       <div class="actions">
@@ -158,5 +173,6 @@
   <script src="series.js"></script>
   <script src="app.js"></script>
   <script src="library.js"></script>
+  <script src="updater.js"></script>
 </body>
 </html>

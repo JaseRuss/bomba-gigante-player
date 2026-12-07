@@ -81,6 +81,11 @@ pre#raw { max-height: 300px; overflow: auto; background: var(--bg); padding: 10p
 #key-banner[hidden] { display: none; }
 #key-banner span { flex: 1; min-width: 200px; }
 #key-banner label { color: var(--muted); display: flex; gap: 6px; align-items: center; }
+#upd-banner { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 14px; background: #182a1d; border: 1px solid #2f6b3d; border-radius: 8px; }
+#upd-banner[hidden] { display: none; }
+#upd-banner span { flex: 1; min-width: 200px; }
+#upd-section[hidden] { display: none; }
+#more:disabled { opacity: .6; cursor: default; }
 .card.locked { opacity: .55; }
 .card.locked:hover { opacity: .85; }
 #grid.hide-locked .card.locked { display: none; }
